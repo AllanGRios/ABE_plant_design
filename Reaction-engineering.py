@@ -54,20 +54,23 @@ class Empirical_model():
         return
 
     def Butyric_acid(self, t):
-        L = 2.5
-        k = 0.19336
+        L = 1.1
+        k, a = (0.18117, 0.27633)
+        #k, a = (0.339588, 1.805942)
+        #k, a = (0.3718, 3.91026)
         n = 2
-        a = 0.23402
-        BA = L*(1 - np.exp(-k*t)) + a*t**(n) * np.exp(-k*t)
+        BA = (L*(1 - np.exp(-k*t)) + a*t**(n) * np.exp(-k*t))
         return BA
 
     def Acetic_acid(self, t):
-        L = 5
-        k = 0.15967
+        L = 4.8
+        k = 0.102
         n = 2
-        a = 0.09463
+        a = 0.0343
+        c = 0.5
+        b = 0.4
         # tmax = 16
-        AA = L * (1 - np.exp(-k * t)) + a * t ** (n) * np.exp(-k * t)
+        AA = L * (1 - np.exp(-k * t*c)) + a * t ** (n) * np.exp(-k * (t+b))
         return AA
     def empirical_data(self):
         time = [0.0, 2.5, 12.0,14.0, 19.5, 24.0,30.0, 36.0, 42.0]
