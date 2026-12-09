@@ -46,35 +46,21 @@ class Empirical_model():
         return
 
     def Butyric_acid(self, t):
-        def model(t, L, k, a, n):
-            BA = (L*(1 - np.exp(-k*t)) + a*t**(n) * np.exp(-k*t))
-            return BA
-        #L = 1.1
-        #k, a = (0.18117, 0.27633)
-        #-k, a = (0.339588, 1.805942)
-        #-k, a = (0.3718, 3.91026)
-        #n = 2
-        data_x = np.array([0.0, 2.5, 12.0,14.0, 19.5, 24.0,30.0, 36.0, 42.0])
-        data_y = np.array([0.0,0.6,5.5,5.3,2.4,1.4,1.1,1.1,1.1])
-        initial_guess = [1.1, 0.1, 0.1, 9]
-        bounds = ([0, 0, 0, 0], [1.2, 0.8, 0.3, 10])
-        popt, pcov = curve_fit(model, data_x, data_y, p0=initial_guess, bounds=bounds)
-        L_fit, k_fit, a_fit, n_fit = popt
-        param_errors = np.sqrt(np.diag(pcov))
-        print(popt)
-        BA = model(t, L_fit, k_fit, a_fit, n_fit)
+        L = 1.0117772547639314
+        k = 0.7464948260376993
+        n = 9.21585017400678
+        a = 3.991173527662907e-06
+        BA = (L*(1 - np.exp(-k*t)) + a*t**(n) * np.exp(-k*t))
         return BA
 
     def Acetic_acid(self, t):
-        L = 4.8
-        k = 0.102
-        n = 2
-        a = 0.0343
-        c = 0.5
-        b = 0.4
-        # tmax = 16
-        AA = L * (1 - np.exp(-k * t*c)) + a * t ** (n) * np.exp(-k * (t+b))
+        L = 5.447106738331848
+        k = 0.09423696422272063
+        n = 2.5320870085695883e-06
+        a = 1.2841651009247044e-09
+        AA = L * (1 - np.exp(-k * t)) + a * t ** (n) * np.exp(-k * (t))
         return AA
+
     def empirical_data(self):
         time = [0.0, 2.5, 12.0,14.0, 19.5, 24.0,30.0, 36.0, 42.0]
         Butanol = [0.0, 0.5, 2.6, 4.7, 10.8, 13.3, 14.0, 14.2, 13.8]
@@ -127,16 +113,35 @@ class Empirical_model():
         ax.axvline(self.t0, linestyle='--', color='black',linewidth=0.5, label='Transition time')
         ax.set_xlabel('Time (h)', fontsize=12)
         ax.set_ylabel('Concentration (g/L)', fontsize=12)
-        ax.set_xticks(np.arange(0, 49, 4))
-        ax.set_xticks(np.arange(0, 49, 1), minor=True)
-        ax.yaxis.set_major_locator(plt.MultipleLocator(5))
-        ax.yaxis.set_minor_locator(plt.MultipleLocator(1))
+        ax.set_xticks(np.arange(0, 44, 5))
+        ax.set_xticks(np.arange(0, 44, 1), minor=True)
+        ax.yaxis.set_major_locator(plt.MultipleLocator(10))
+        ax.yaxis.set_minor_locator(plt.MultipleLocator(5))
         ax.grid(which='major', linestyle='-', linewidth=0.7, color='gray', alpha=0.55)
         ax.grid(which='minor', linestyle=':', linewidth=0.5, color='gray', alpha=0.3)
         ax.legend(loc='best', fontsize=9, frameon=True, edgecolor='gray')
         self.empirical_data()
         plt.show()
-        print(AA_profile[-1:], BA_profile[-1:])
 
 
 Empirical_model().graph()
+
+def Param_finder():
+    def model(t, L, k, a, n):
+        BA = (L * (1 - np.exp(-k * t)) + a * t ** (n) * np.exp(-k * t))
+        return BA
+    time_data = np.array([0.0, 2.5, 12.0, 14.0, 19.5, 24.0, 30.0, 36.0, 42.0])
+    conc_data_BA = np.array([0.0, 0.6, 5.5, 5.3, 2.4, 1.4, 1.1, 1.1, 1.1])
+    conc_data_AA = np.array([0.0,0.6,3.3,4.1,4.9,5.7,4.9,5.1,5.0])
+    initial_guess = [1.1, 0.1, 0.1, 9]
+    bounds_BA = ([0, 0, 0, 0], [1.2, 0.8, 0.3, 10])
+    popt, pcov = curve_fit(model, time_data, conc_data_BA, p0=initial_guess, bounds=bounds_BA)
+    L_fit_BA, k_fit_BA, a_fit_BA, n_fit_BA = popt
+    #param_errors = np.sqrt(np.diag(pcov))
+    print(L_fit_BA, k_fit_BA, a_fit_BA, n_fit_BA)
+    bounds_AA = ([0,0,0,0], [np.inf, np.inf, np.inf, np.inf])
+    popt_AA, pcov_AA = curve_fit(model, time_data, conc_data_AA,p0=initial_guess, bounds=bounds_AA)
+    L_fit_AA, k_fit_AA, a_fit_AA, n_fit_AA = popt_AA
+    print(L_fit_AA, k_fit_AA, a_fit_AA, n_fit_AA)
+
+#Param_finder()
