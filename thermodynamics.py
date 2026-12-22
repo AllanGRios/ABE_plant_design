@@ -82,3 +82,15 @@ def Antoine_eqn(T, ABC, Celcius=False):
     Psat = 10**log_Psat
     return Psat
 
+def Azeotropic_solver(Psat_i, Psat_j):
+    # gamma_i * Psat_i = gamma_j * Psat_j
+    gamma_guess = np.array([0.4, 0.6])
+    def error(gamma_guess):
+        error = gamma_guess[0] * Psat_i - gamma_guess[1] * Psat_j
+    sol = root(error, gamma_guess)
+    if sol.success:
+        return sol
+    else:
+        return
+    return
+

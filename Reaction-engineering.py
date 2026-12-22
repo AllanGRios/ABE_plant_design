@@ -1,4 +1,5 @@
 import numpy as np
+import thermodynamics as td
 import matplotlib.pyplot as plt
 from scipy.optimize import curve_fit
 
@@ -75,7 +76,7 @@ class Empirical_model():
         plt.scatter(time, Butyric_Acid, color='green', linewidth=0.1)
         plt.show()
         return
-    def graph(self):
+    def graph(self, get_data=False):
         t = np.linspace(0, 42, 43)
         Sugar = []
         Butanol_profile = []
@@ -103,28 +104,30 @@ class Empirical_model():
             AA = self.Acetic_acid(i)
             AA_profile.append(AA)
 
-        fig, ax = plt.subplots(figsize=(8,4), dpi=150)
-        #ax.plot(t, Sugar, color='orange', linewidth=1, label='Glucose')
-        ax.plot(t, Butanol_profile, color='cyan',linewidth=1, label='Butanol')
-        ax.plot(t, Acetone_profile, color='blue',linewidth=1, label='Acetone')
-        ax.plot(t, Ethanol_profile, color='purple',linewidth=1, label='Ethanol')
-        ax.plot(t, BA_profile, color='green',linewidth=1, label='Butyric acid')
-        ax.plot(t, AA_profile, color='red',linewidth=1, label='Acetic acid')
-        ax.axvline(self.t0, linestyle='--', color='black',linewidth=0.5, label='Transition time')
-        ax.set_xlabel('Time (h)', fontsize=12)
-        ax.set_ylabel('Concentration (g/L)', fontsize=12)
-        ax.set_xticks(np.arange(0, 44, 5))
-        ax.set_xticks(np.arange(0, 44, 1), minor=True)
-        ax.yaxis.set_major_locator(plt.MultipleLocator(10))
-        ax.yaxis.set_minor_locator(plt.MultipleLocator(5))
-        ax.grid(which='major', linestyle='-', linewidth=0.7, color='gray', alpha=0.55)
-        ax.grid(which='minor', linestyle=':', linewidth=0.5, color='gray', alpha=0.3)
-        ax.legend(loc='best', fontsize=9, frameon=True, edgecolor='gray')
-        self.empirical_data()
-        plt.show()
+        if get_data == False:
+            fig, ax = plt.subplots(figsize=(8,4), dpi=150)
+            #ax.plot(t, Sugar, color='orange', linewidth=1, label='Glucose')
+            ax.plot(t, Butanol_profile, color='cyan',linewidth=1, label='Butanol')
+            ax.plot(t, Acetone_profile, color='blue',linewidth=1, label='Acetone')
+            ax.plot(t, Ethanol_profile, color='purple',linewidth=1, label='Ethanol')
+            ax.plot(t, BA_profile, color='green',linewidth=1, label='Butyric acid')
+            ax.plot(t, AA_profile, color='red',linewidth=1, label='Acetic acid')
+            ax.axvline(self.t0, linestyle='--', color='black',linewidth=0.5, label='Transition time')
+            ax.set_xlabel('Time (h)', fontsize=12)
+            ax.set_ylabel('Concentration (g/L)', fontsize=12)
+            ax.set_xticks(np.arange(0, 44, 5))
+            ax.set_xticks(np.arange(0, 44, 1), minor=True)
+            ax.yaxis.set_major_locator(plt.MultipleLocator(10))
+            ax.yaxis.set_minor_locator(plt.MultipleLocator(5))
+            ax.grid(which='major', linestyle='-', linewidth=0.7, color='gray', alpha=0.55)
+            ax.grid(which='minor', linestyle=':', linewidth=0.5, color='gray', alpha=0.3)
+            ax.legend(loc='best', fontsize=9, frameon=True, edgecolor='gray')
+            self.empirical_data()
+            plt.show()
+        else:
+            return Sugar, Butanol_profile, Acetone_profile, Ethanol_profile, BA_profile, AA_profile
 
-
-Empirical_model().graph()
+#Empirical_model().graph()
 
 def Param_finder():
     def model(t, L, k, a, n):
@@ -144,4 +147,62 @@ def Param_finder():
     L_fit_AA, k_fit_AA, a_fit_AA, n_fit_AA = popt_AA
     print(L_fit_AA, k_fit_AA, a_fit_AA, n_fit_AA)
 
-#Param_finder()
+#Model finds how much stripping gas must be input to keep BtOH at 5 g/L
+class Gas_stripping_model():
+    def __init__(self):
+        self.time = np.linspace(0, 42, 43)
+        self.setpoint = 5 #g/L BtOH
+        self.S0 = 80 # g/L
+        self.S1 = 10.8 # g/L
+        self.K = 0.3
+        self.t0 = 16 # h
+        self.C_btoh_final = 14.2  # g/L
+        self.Yb_s = self.C_btoh_final/(self.S0-self.S1) # g/g
+        self.C_BtOH = []
+        self.V = 134168 #L broth
+        self.P = 101325 #Pa
+        self.T = 37 +273.15
+        self.tau = np.array([[0, 1.07006452, 0.55870968, -0.18833332],
+                            [-0.3886129, 0, 2.62448387, 12.23348387],
+                            [-0.29303226, 1.01345161, 0, 5.34864516],
+                            [4.10588728, 1.40883871, 1.59519355, 0]])
+
+    def Concentration_curve(self, t):
+        den1 = 1 + np.exp(-self.K * (t - 1 - self.t0))
+        den2 = 1 + np.exp(-self.K * (t - self.t0))
+
+        C = self.Yb_s * (self.S0 - self.S1) * ((1/den2))
+        self.C_BtOH.append(float(C))
+        return
+
+    def gas_flow(self, t):
+        Sc, Bc, Ac, Ec, BAc, AAc = Empirical_model().graph(get_data=True)
+        nsum = 949/18.02 + Bc[t]/74.12 + Ac[t]/58.08 + Ec[t]/46.07 #mol/L = (g/L)/(g/mol)
+        Bn = Bc[t]/74.12
+        An = Ac[t]/58.08
+        En = Ec[t]/46.07
+        Wn = 949/18.02
+        x = np.array([[Bn/nsum], [An/nsum], [En/nsum], [Wn/nsum]]) #in equilibrium, should assume also vap phase composition
+        gamma, _ = td.NRTL(x, self.T, self.tau)
+
+        #volumetric flow L/h
+        q_numerator = self.C_BtOH[t] * self.V * 8.314 * self.T # C_b(t) [g/l] * V [l] * R * T
+        q_denom =  74.12 * gamma[0] * x[0] * 2064.46538 # MW_b * gamma_b * x_b * Psat_b
+        Q = q_numerator/q_denom # m3/s
+        print(Q)
+
+    def Start(self):
+        for i in self.time:
+            self.Concentration_curve(i)
+            self.gas_flow(int(i))
+        time = [0.0, 2.5, 12.0, 14.0, 19.5, 24.0, 30.0, 36.0, 42.0]
+        Butanol = [0.0, 0.5, 2.6, 4.7, 10.8, 13.3, 14.0, 14.2, 13.8]
+        plt.scatter(time, Butanol, linewidths=0.5)
+        plt.plot(self.time, self.C_BtOH)
+        plt.show()
+        return
+
+Gas_stripping_model().Start()
+
+
+

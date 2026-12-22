@@ -183,6 +183,7 @@ def Dec1(operating_temp):
     # Phase composition
     xi, beta, w_org, w_aq, tau = dec1_composition_calculator(S4, operating_temp)
     BAEW_tau = tau
+    print(BAEW_tau)
     mass_org = beta * nsum * np.sum(xi[:,0] * MW)
     mass_aq = (1-beta) * nsum * np.sum(xi[:,1]* MW)
     components_org = w_org * mass_org
@@ -214,8 +215,8 @@ def D1(operating_temp,tau):
 
 system_input(63.13)
 
-#print("kg/h   S, B, A, E, W, CO2, H2, NH4OH, Salts")
-#for a in Streams:
-    #print(f"{a}, {Streams[a]} = {sum(Streams[a])}")
+print("kg/h   S, B, A, E, W, CO2, H2, NH4OH, Salts")
+for a in Streams:
+    print(f"{a}, {Streams[a]} = {sum(Streams[a])}")
 
-#print(f"mass balance: in-out {sum(Streams['S4'])  } - {sum(Streams['S5']) + sum(Streams['S8'])}")
+print(f"mass balance: in-out {sum(Streams['S4'])  } - {sum(Streams['S5']) + sum(Streams['S8'])}")
