@@ -178,7 +178,7 @@ class Gas_stripping_model():
     def gas_flow(self, t):
         Sc, Bc, Ac, Ec, BAc, AAc = Empirical_model().graph(get_data=True)
         nsum = 949/18.02 + Bc[t]/74.12 + Ac[t]/58.08 + Ec[t]/46.07 #mol/L = (g/L)/(g/mol)
-        Bn = Bc[t]/74.12
+        Bn = self.setpoint/74.12
         An = Ac[t]/58.08
         En = Ec[t]/46.07
         Wn = 949/18.02
@@ -186,10 +186,23 @@ class Gas_stripping_model():
         gamma, _ = td.NRTL(x, self.T, self.tau)
 
         #volumetric flow L/h
-        q_numerator = self.C_BtOH[t] * self.V * 8.314 * self.T # C_b(t) [g/l] * V [l] * R * T
+        q_numerator = (self.C_BtOH[t] * self.V)/1000 * 8.314 * self.T # C_b(t) [g/l] * V [l] * R * T
         q_denom =  74.12 * gamma[0] * x[0] * 2064.46538 # MW_b * gamma_b * x_b * Psat_b
         Q = q_numerator/q_denom # m3/s
-        print(Q)
+
+        h1 = 9.49 #m top
+        h2 = 0 # m bottom
+        r0 = 0.02 # m, nozzle size
+        g = 9.814
+        P_atm = 101325 #Pa
+        water_density = 1000 #kg/m3
+        water_tension = 0.0728
+        gas_density = 1.2506 # Kg/m3 N2 gas
+        R0 = ((3 * r0 * water_tension) / (2 * (1000 - gas_density * 9.814)))**(1/3) #Tates Law
+        R = R0 * ((P_atm + water_density * g * h1)/(P_atm + water_density * g * h2))**(1/3) #Ideal Gas Law Radius change with height
+        V = (4/3) * np.pi * R**3 # bubble volume
+        Qm = gamma[0] * 2064.46538 * x[0] * V * 74.12 / (8.314 * self.T) #Partial pressure of BtOH in V bubble / RT derived from n = PV/RT where P = Pi * y = gamma * psat * xi
+        print(Qm, Q)
 
     def Start(self):
         for i in self.time:
